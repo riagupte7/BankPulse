@@ -37,25 +37,53 @@ def generate_predictions():
         priority_score = ml_result['priority_score']
         confidence = ml_result['confidence']
         
-        # Heuristics based on score for other fields (until we build a real rules engine in Phase 5)
+        # Health mapping based on Priority Score
         if priority_score > 70:
             health = "At Risk"
-            churn_risk = min(100, priority_score + 10)
-            dormancy_risk = min(100, (c.last_login_days / 30) * 100)
-            next_action = "Schedule Retention Call immediately."
-            explanation = "High priority due to recent complaints and lack of activity."
+            churn_risk = min(100.0, priority_score + 10)
+            dormancy_risk = min(100.0, (c.last_login_days / 30.0) * 100)
         elif priority_score > 40:
             health = "Needs Attention"
             churn_risk = priority_score - 10
-            dormancy_risk = min(100, (c.last_login_days / 30) * 80)
-            next_action = "Send personalized cross-sell offer."
-            explanation = "Customer is moderately active. Opportunity for cross-selling FD."
+            dormancy_risk = min(100.0, (c.last_login_days / 30.0) * 80)
         else:
             health = "Healthy"
-            churn_risk = max(0, priority_score - 20)
-            dormancy_risk = min(100, (c.last_login_days / 30) * 50)
-            next_action = "No immediate action required."
-            explanation = "Customer is highly engaged and maintaining balance."
+            churn_risk = max(0.0, priority_score - 20)
+            dormancy_risk = min(100.0, (c.last_login_days / 30.0) * 50)
+            
+        # Deterministic Business Rules for AI Recommendation
+        issues = []
+        actions = []
+        
+        if c.complaint_count >= 2:
+            issues.append(f"escalated service requests ({c.complaint_count} active)")
+            actions.append("Prioritize immediate complaint resolution callback")
+            
+        if 0 < c.fd_maturity_days <= 30:
+            issues.append(f"impending term deposit maturity ({c.fd_maturity_days} days)")
+            actions.append("Offer preferential retention rates for maturing deposit")
+            
+        if c.last_transaction_days > 45 or dormancy_risk > 70:
+            issues.append("sustained transaction dormancy")
+            actions.append("Initiate re-engagement outreach with pre-approved credit offers")
+            
+        if c.salary_credits == 0 and c.business_value > 50000:
+            issues.append("missing primary income routing despite high balances")
+            actions.append("Pitch salary account conversion and wealth management tier upgrade")
+            
+        if not issues:
+            if health == "Healthy":
+                explanation = "Account exhibits stable liquidity inflows and consistent digital engagement."
+                next_action = "Maintain standard relationship cadence; evaluate for premium card cross-sell."
+            else:
+                explanation = "General profile deterioration detected across secondary engagement channels."
+                next_action = "Schedule standard portfolio review."
+        else:
+            if len(issues) == 1:
+                explanation = f"Account flagged primarily due to {issues[0]}."
+            else:
+                explanation = f"Profile exhibits multiple risk vectors: {issues[0]} alongside {issues[1]}."
+            next_action = f"{actions[0]}."
             
         # Check if they already have a prediction
         existing_pred = db.query(Prediction).filter(Prediction.c_id == c.c_id).first()

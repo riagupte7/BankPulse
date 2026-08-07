@@ -46,7 +46,7 @@ class DashboardService:
                     "action": c.prediction.next_best_action
                 })
 
-        brief = f"Welcome back Ria. Your portfolio of {total_customers} customers is valued at ₹{total_portfolio_value:,.2f}. You have {at_risk} customers requiring immediate attention."
+        brief = f"Welcome back Ria. Your portfolio of {total_customers} customers is valued at ₹{total_portfolio_value / 100000:,.2f} Lakh. You have {at_risk} customers requiring immediate attention."
 
         return DashboardResponse(
             ai_morning_brief=brief,
